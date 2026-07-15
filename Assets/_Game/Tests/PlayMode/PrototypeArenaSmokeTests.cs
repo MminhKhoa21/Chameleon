@@ -365,6 +365,84 @@ namespace Chameleon.Tests.PlayMode
             Assert.IsFalse((bool)trySample.Invoke(sampler, new object[] { nearRay }), "Seeker must not sample.");
         }
 
+        [UnityTest]
+        public IEnumerator BodyZonesApplyIndependentSurfaceIdsWithoutMaterialInstances()
+        {
+            SceneManager.LoadScene("02_PrototypeArena");
+            yield return null;
+            yield return null;
+            AdvanceMatchToHiding();
+
+            MonoBehaviour sampler = FindSceneBehaviour("CamouflageSampler");
+            MonoBehaviour body = FindSceneBehaviour("CamouflageBodyController");
+            Assert.IsNotNull(sampler);
+            Assert.IsNotNull(body);
+
+            string[] zoneNames = { "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg" };
+            Renderer[] renderers = new Renderer[zoneNames.Length];
+            Material[] sharedMaterials = new Material[zoneNames.Length];
+            for (int i = 0; i < zoneNames.Length; i++)
+            {
+                GameObject zone = FindSceneGameObject(zoneNames[i]);
+                Assert.IsNotNull(zone, $"Missing body zone {zoneNames[i]}.");
+                renderers[i] = zone.GetComponent<Renderer>();
+                Assert.IsNotNull(renderers[i]);
+                sharedMaterials[i] = renderers[i].sharedMaterial;
+            }
+
+            MethodInfo trySample = sampler.GetType().GetMethod("TrySample");
+            MethodInfo tryApply = body.GetType().GetMethod("TryApplySample");
+            MethodInfo getSurfaceId = body.GetType().GetMethod("GetSurfaceId");
+            System.Type zoneType = tryApply.GetParameters()[0].ParameterType;
+            object head = System.Enum.Parse(zoneType, "Head");
+            object torso = System.Enum.Parse(zoneType, "Torso");
+
+            GameObject firstTarget = GameObject.Find("GrayboxProp_01");
+            MonoBehaviour firstSurface = FindBehaviour(firstTarget, "CamouflageSurface");
+            Assert.IsTrue((bool)trySample.Invoke(sampler, new object[] { CreateNearSurfaceRay(firstTarget) }));
+            Assert.IsTrue((bool)tryApply.Invoke(body, new[] { head }));
+            ushort firstId = (ushort)firstSurface.GetType().GetProperty("SurfaceId").GetValue(firstSurface);
+            Assert.AreEqual(firstId, (ushort)getSurfaceId.Invoke(body, new[] { head }));
+            Assert.AreEqual(0, (ushort)getSurfaceId.Invoke(body, new[] { torso }));
+
+            sampler.GetType().GetField("_nextSampleAt", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(sampler, 0f);
+            GameObject secondTarget = GameObject.Find("GrayboxProp_02");
+            MonoBehaviour secondSurface = FindBehaviour(secondTarget, "CamouflageSurface");
+            Assert.IsTrue((bool)trySample.Invoke(sampler, new object[] { CreateNearSurfaceRay(secondTarget) }));
+            Assert.IsTrue((bool)tryApply.Invoke(body, new[] { torso }));
+            ushort secondId = (ushort)secondSurface.GetType().GetProperty("SurfaceId").GetValue(secondSurface);
+            Assert.AreEqual(firstId, (ushort)getSurfaceId.Invoke(body, new[] { head }));
+            Assert.AreEqual(secondId, (ushort)getSurfaceId.Invoke(body, new[] { torso }));
+
+            int baseColorId = Shader.PropertyToID("_BaseColor");
+            MaterialPropertyBlock headBlock = new MaterialPropertyBlock();
+            MaterialPropertyBlock torsoBlock = new MaterialPropertyBlock();
+            renderers[0].GetPropertyBlock(headBlock);
+            renderers[1].GetPropertyBlock(torsoBlock);
+            Color firstColor = (Color)firstSurface.GetType().GetProperty("BaseColor").GetValue(firstSurface);
+            Color secondColor = (Color)secondSurface.GetType().GetProperty("BaseColor").GetValue(secondSurface);
+            Assert.Less(Vector4.Distance(firstColor, headBlock.GetColor(baseColorId)), 0.001f);
+            Assert.Less(Vector4.Distance(secondColor, torsoBlock.GetColor(baseColorId)), 0.001f);
+
+            Assert.IsTrue((bool)tryApply.Invoke(body, new[] { head }), "Repeated application must remain valid.");
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Assert.AreSame(sharedMaterials[i], renderers[i].sharedMaterial, $"{zoneNames[i]} created a material instance.");
+            }
+
+            body.GetType().GetMethod("ResetCamouflage").Invoke(body, null);
+            for (int i = 0; i < zoneNames.Length; i++)
+            {
+                object zone = System.Enum.Parse(zoneType, zoneNames[i]);
+                Assert.AreEqual(0, (ushort)getSurfaceId.Invoke(body, new[] { zone }));
+                MaterialPropertyBlock resetBlock = new MaterialPropertyBlock();
+                renderers[i].GetPropertyBlock(resetBlock);
+                Assert.IsTrue(resetBlock.isEmpty, $"{zoneNames[i]} retained camouflage properties after reset.");
+                Assert.AreSame(sharedMaterials[i], renderers[i].sharedMaterial);
+            }
+        }
+
         private static IEnumerator HoldKeys(Keyboard keyboard, int frameCount, params Key[] keys)
         {
             for (int frame = 0; frame < frameCount; frame++)
@@ -380,6 +458,14 @@ namespace Chameleon.Tests.PlayMode
             from.y = 0f;
             to.y = 0f;
             return Vector3.Distance(from, to);
+        }
+
+        private static Ray CreateNearSurfaceRay(GameObject target)
+        {
+            Collider collider = target.GetComponent<Collider>();
+            return new Ray(
+                collider.bounds.center + Vector3.up * (collider.bounds.extents.y + 2f),
+                Vector3.down);
         }
 
         private static MonoBehaviour FindController(GameObject hider)

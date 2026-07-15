@@ -37,6 +37,8 @@ namespace Chameleon.Gameplay.Camouflage
         public ushort SampledSurfaceId { get; private set; }
         public Color SampledColor { get; private set; }
         public SurfaceCategory SampledCategory { get; private set; }
+        public float SampledMetallic { get; private set; }
+        public float SampledSmoothness { get; private set; }
         public float CooldownRemaining => Mathf.Max(0f, _nextSampleAt - Time.unscaledTime);
 
         public void Configure(
@@ -67,6 +69,8 @@ namespace Chameleon.Gameplay.Camouflage
             SampledSurfaceId = 0;
             SampledColor = Color.clear;
             SampledCategory = SurfaceCategory.Concrete;
+            SampledMetallic = 0f;
+            SampledSmoothness = 0f;
         }
 
         private void Awake()
@@ -175,6 +179,8 @@ namespace Chameleon.Gameplay.Camouflage
             SampledSurfaceId = _previewSurface.SurfaceId;
             SampledColor = _previewSurface.BaseColor;
             SampledCategory = _previewSurface.Category;
+            SampledMetallic = _previewSurface.Metallic;
+            SampledSmoothness = _previewSurface.Smoothness;
             _nextSampleAt = Time.unscaledTime + _sampleCooldown;
         }
     }

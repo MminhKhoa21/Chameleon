@@ -59,8 +59,8 @@ namespace Chameleon.Editor
             Debug.Log("Project Chameleon Sprint 1 bootstrap completed.");
         }
 
-        [MenuItem("Chameleon/Build Week 6 Surface Sampling Prototype")]
-        public static void EnsureWeekSixAssets()
+        [MenuItem("Chameleon/Build Week 7 Body Camouflage Prototype")]
+        public static void EnsureWeekSevenAssets()
         {
             EnsureFolders();
             EnsureLayers();
@@ -71,7 +71,7 @@ namespace Chameleon.Editor
             ConfigureBuildScenes();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("Project Chameleon Week 6 surface sampling prototype completed.");
+            Debug.Log("Project Chameleon Week 7 body camouflage prototype completed.");
         }
 
         private static void BootstrapIfNeeded()
@@ -96,7 +96,7 @@ namespace Chameleon.Editor
             EditorSettings.externalVersionControl = "Visible Meta Files";
             PlayerSettings.companyName = "Chameleon Team";
             PlayerSettings.productName = "Project Chameleon";
-            PlayerSettings.bundleVersion = "0.0.4";
+            PlayerSettings.bundleVersion = "0.0.5";
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Standalone, "com.chameleon.prototype");
         }
 
@@ -257,7 +257,30 @@ namespace Chameleon.Editor
             HiderController controller = hider.AddComponent<HiderController>();
             SeekerController seekerController = hider.AddComponent<SeekerController>();
             seekerController.enabled = false;
-            hider.GetComponent<Renderer>().sharedMaterial = materials[2];
+            Renderer rootRenderer = hider.GetComponent<Renderer>();
+            rootRenderer.sharedMaterial = materials[2];
+            rootRenderer.enabled = false;
+
+            Renderer head = CreateBodyZone(
+                "Head", PrimitiveType.Sphere, hider.transform, new Vector3(0f, 0.72f, 0f),
+                new Vector3(0.55f, 0.55f, 0.55f), materials[2]);
+            Renderer torso = CreateBodyZone(
+                "Torso", PrimitiveType.Cube, hider.transform, new Vector3(0f, 0.15f, 0f),
+                new Vector3(0.75f, 0.85f, 0.45f), materials[2]);
+            Renderer leftArm = CreateBodyZone(
+                "LeftArm", PrimitiveType.Cube, hider.transform, new Vector3(-0.58f, 0.2f, 0f),
+                new Vector3(0.25f, 0.75f, 0.25f), materials[2]);
+            Renderer rightArm = CreateBodyZone(
+                "RightArm", PrimitiveType.Cube, hider.transform, new Vector3(0.58f, 0.2f, 0f),
+                new Vector3(0.25f, 0.75f, 0.25f), materials[2]);
+            Renderer leftLeg = CreateBodyZone(
+                "LeftLeg", PrimitiveType.Cube, hider.transform, new Vector3(-0.22f, -0.65f, 0f),
+                new Vector3(0.3f, 0.75f, 0.3f), materials[2]);
+            Renderer rightLeg = CreateBodyZone(
+                "RightLeg", PrimitiveType.Cube, hider.transform, new Vector3(0.22f, -0.65f, 0f),
+                new Vector3(0.3f, 0.75f, 0.3f), materials[2]);
+            HiderCamouflageAppearance appearance = hider.AddComponent<HiderCamouflageAppearance>();
+            appearance.Configure(head, torso, leftArm, rightArm, leftLeg, rightLeg);
 
             PrefabUtility.SaveAsPrefabAssetAndConnect(
                 hider,
@@ -308,11 +331,14 @@ namespace Chameleon.Editor
             match.Configure(roles, matchHud);
             matchHud.Configure(match);
 
-            CamouflageSampler sampler = new GameObject("CamouflageSampling").AddComponent<CamouflageSampler>();
+            GameObject camouflageObject = new GameObject("CamouflageSampling");
+            CamouflageSampler sampler = camouflageObject.AddComponent<CamouflageSampler>();
             sampler.Configure(cameraObject.transform, roles, match);
+            CamouflageBodyController body = camouflageObject.AddComponent<CamouflageBodyController>();
+            body.Configure(roles, match, sampler, appearance);
             CamouflageSampleOverlay sampleOverlay =
                 new GameObject("CamouflageSampleOverlay").AddComponent<CamouflageSampleOverlay>();
-            sampleOverlay.Configure(sampler);
+            sampleOverlay.Configure(sampler, body);
 
             EditorSceneManager.SaveScene(scene, $"{SceneFolder}/02_PrototypeArena.unity");
         }
@@ -332,6 +358,27 @@ namespace Chameleon.Editor
             light.intensity = 1.2f;
             lightObject.transform.rotation = Quaternion.Euler(45f, -35f, 0f);
             RenderSettings.ambientIntensity = 1f;
+        }
+
+        private static Renderer CreateBodyZone(
+            string name,
+            PrimitiveType primitiveType,
+            Transform parent,
+            Vector3 localPosition,
+            Vector3 localScale,
+            Material material)
+        {
+            GameObject zone = GameObject.CreatePrimitive(primitiveType);
+            zone.name = name;
+            zone.layer = 8;
+            Object.DestroyImmediate(zone.GetComponent<Collider>());
+            zone.transform.SetParent(parent, false);
+            zone.transform.localPosition = localPosition;
+            zone.transform.localRotation = Quaternion.identity;
+            zone.transform.localScale = localScale;
+            Renderer renderer = zone.GetComponent<Renderer>();
+            renderer.sharedMaterial = material;
+            return renderer;
         }
 
         private static GameObject CreateBlock(
