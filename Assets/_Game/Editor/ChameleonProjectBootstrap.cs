@@ -1,5 +1,6 @@
 using System.IO;
 using Chameleon.Core;
+using Chameleon.Gameplay.Camouflage;
 using Chameleon.Gameplay.Characters;
 using Chameleon.Gameplay.Match;
 using Chameleon.Gameplay.Roles;
@@ -58,8 +59,8 @@ namespace Chameleon.Editor
             Debug.Log("Project Chameleon Sprint 1 bootstrap completed.");
         }
 
-        [MenuItem("Chameleon/Build Week 5 Match Prototype")]
-        public static void EnsureWeekFiveAssets()
+        [MenuItem("Chameleon/Build Week 6 Surface Sampling Prototype")]
+        public static void EnsureWeekSixAssets()
         {
             EnsureFolders();
             EnsureLayers();
@@ -70,7 +71,7 @@ namespace Chameleon.Editor
             ConfigureBuildScenes();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("Project Chameleon Week 5 match prototype completed.");
+            Debug.Log("Project Chameleon Week 6 surface sampling prototype completed.");
         }
 
         private static void BootstrapIfNeeded()
@@ -95,7 +96,7 @@ namespace Chameleon.Editor
             EditorSettings.externalVersionControl = "Visible Meta Files";
             PlayerSettings.companyName = "Chameleon Team";
             PlayerSettings.productName = "Project Chameleon";
-            PlayerSettings.bundleVersion = "0.0.2";
+            PlayerSettings.bundleVersion = "0.0.3";
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Standalone, "com.chameleon.prototype");
         }
 
@@ -298,6 +299,12 @@ namespace Chameleon.Editor
             match.Configure(roles, matchHud);
             matchHud.Configure(match);
 
+            CamouflageSampler sampler = new GameObject("CamouflageSampling").AddComponent<CamouflageSampler>();
+            sampler.Configure(cameraObject.transform, roles, match);
+            CamouflageSampleOverlay sampleOverlay =
+                new GameObject("CamouflageSampleOverlay").AddComponent<CamouflageSampleOverlay>();
+            sampleOverlay.Configure(sampler);
+
             EditorSceneManager.SaveScene(scene, $"{SceneFolder}/02_PrototypeArena.unity");
         }
 
@@ -331,7 +338,43 @@ namespace Chameleon.Editor
             block.transform.SetPositionAndRotation(position, Quaternion.identity);
             block.transform.localScale = scale;
             block.GetComponent<Renderer>().sharedMaterial = material;
+            ushort surfaceId = GetStableSurfaceId(material);
+            SurfaceCategory category = GetSurfaceCategory(surfaceId);
+            float metallic = category == SurfaceCategory.Metal ? 0.8f : 0.05f;
+            float smoothness = category == SurfaceCategory.Glass ? 0.8f : 0.25f;
+            block.AddComponent<CamouflageSurface>().Configure(
+                surfaceId,
+                material.color,
+                category,
+                metallic,
+                smoothness);
             return block;
+        }
+
+        private static ushort GetStableSurfaceId(Material material)
+        {
+            int separator = material.name.LastIndexOf('_');
+            if (separator < 0 || !ushort.TryParse(material.name.Substring(separator + 1), out ushort surfaceId))
+            {
+                throw new InvalidDataException($"Material {material.name} has no stable Graybox surface ID.");
+            }
+
+            return surfaceId;
+        }
+
+        private static SurfaceCategory GetSurfaceCategory(ushort surfaceId)
+        {
+            return surfaceId switch
+            {
+                1 => SurfaceCategory.Concrete,
+                2 => SurfaceCategory.Metal,
+                3 => SurfaceCategory.Plastic,
+                4 => SurfaceCategory.Wood,
+                5 => SurfaceCategory.Fabric,
+                6 => SurfaceCategory.Glass,
+                7 => SurfaceCategory.Stone,
+                _ => SurfaceCategory.Painted
+            };
         }
 
         public static void ConfigureBuildScenes()

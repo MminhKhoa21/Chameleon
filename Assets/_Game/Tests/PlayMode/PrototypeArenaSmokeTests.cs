@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
@@ -243,6 +244,88 @@ namespace Chameleon.Tests.PlayMode
             stateMachine.GetType().GetMethod("Tick").Invoke(stateMachine, new object[] { 3.1f });
             Assert.AreEqual("Rematch", phase.GetValue(match).ToString());
             Assert.IsFalse(hiderController.enabled, "Movement stays locked while awaiting rematch.");
+        }
+
+        [UnityTest]
+        public IEnumerator ArenaSurfacesExposeEightStableMaterialIds()
+        {
+            SceneManager.LoadScene("02_PrototypeArena");
+            yield return null;
+
+            Dictionary<ushort, string> materialById = new Dictionary<ushort, string>();
+            Dictionary<ushort, Color> colorById = new Dictionary<ushort, Color>();
+            int surfaceCount = 0;
+            foreach (MonoBehaviour behaviour in Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+            {
+                if (behaviour.GetType().Name != "CamouflageSurface")
+                {
+                    continue;
+                }
+
+                surfaceCount++;
+                ushort surfaceId = (ushort)behaviour.GetType().GetProperty("SurfaceId").GetValue(behaviour);
+                Color baseColor = (Color)behaviour.GetType().GetProperty("BaseColor").GetValue(behaviour);
+                string materialName = behaviour.GetComponent<Renderer>().sharedMaterial.name;
+                Assert.That(surfaceId, Is.InRange((ushort)1, (ushort)8));
+
+                if (materialById.TryGetValue(surfaceId, out string existingMaterial))
+                {
+                    Assert.AreEqual(existingMaterial, materialName);
+                    Assert.Less(Vector4.Distance(colorById[surfaceId], baseColor), 0.001f);
+                }
+                else
+                {
+                    materialById.Add(surfaceId, materialName);
+                    colorById.Add(surfaceId, baseColor);
+                }
+            }
+
+            Assert.GreaterOrEqual(surfaceCount, 20);
+            Assert.AreEqual(8, materialById.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator SurfaceSamplingValidatesPhaseRoleDistanceAndCooldown()
+        {
+            SceneManager.LoadScene("02_PrototypeArena");
+            yield return null;
+            yield return null;
+
+            MonoBehaviour sampler = FindSceneBehaviour("CamouflageSampler");
+            GameObject target = GameObject.Find("GrayboxProp_01");
+            MonoBehaviour surface = FindBehaviour(target, "CamouflageSurface");
+            Collider targetCollider = target.GetComponent<Collider>();
+            float top = targetCollider.bounds.extents.y;
+            Ray nearRay = new Ray(targetCollider.bounds.center + Vector3.up * (top + 2f), Vector3.down);
+            Ray farRay = new Ray(targetCollider.bounds.center + Vector3.up * (top + 6f), Vector3.down);
+            MethodInfo trySample = sampler.GetType().GetMethod("TrySample");
+
+            Assert.IsFalse((bool)trySample.Invoke(sampler, new object[] { nearRay }), "Lobby must block sampling.");
+            AdvanceMatchToHiding();
+            GameObject blocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            blocker.name = "SamplingLineOfSightBlocker";
+            blocker.transform.position = targetCollider.bounds.center + Vector3.up * (top + 1f);
+            blocker.transform.localScale = Vector3.one * 0.5f;
+            Physics.SyncTransforms();
+            Assert.IsFalse(
+                (bool)trySample.Invoke(sampler, new object[] { nearRay }),
+                "The first collider must block sampling even when it is outside the surface layer mask.");
+            Object.Destroy(blocker);
+            yield return null;
+            Assert.IsFalse((bool)trySample.Invoke(sampler, new object[] { farRay }), "Surface beyond 4m must fail.");
+            Assert.IsTrue((bool)trySample.Invoke(sampler, new object[] { nearRay }));
+            ushort expectedId = (ushort)surface.GetType().GetProperty("SurfaceId").GetValue(surface);
+            ushort sampledId = (ushort)sampler.GetType().GetProperty("SampledSurfaceId").GetValue(sampler);
+            Assert.AreEqual(expectedId, sampledId);
+            Assert.IsFalse((bool)trySample.Invoke(sampler, new object[] { nearRay }), "Cooldown must block spam.");
+
+            MonoBehaviour roles = FindBehaviour(GameObject.Find("Hider"), "OfflineRoleController");
+            MethodInfo applyRole = roles.GetType().GetMethod("ApplyRole");
+            System.Type roleType = applyRole.GetParameters()[0].ParameterType;
+            applyRole.Invoke(roles, new[] { System.Enum.Parse(roleType, "Seeker") });
+            sampler.GetType().GetField("_nextSampleAt", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(sampler, 0f);
+            Assert.IsFalse((bool)trySample.Invoke(sampler, new object[] { nearRay }), "Seeker must not sample.");
         }
 
         private static IEnumerator HoldKeys(Keyboard keyboard, int frameCount, params Key[] keys)

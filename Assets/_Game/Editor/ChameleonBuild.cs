@@ -9,9 +9,9 @@ namespace Chameleon.Editor
 {
     public static class ChameleonBuild
     {
-        private const string OutputPath = "Builds/Windows/Chameleon_Prototype_0.0.2.exe";
+        private const string OutputPath = "Builds/Windows/Chameleon_Prototype_0.0.3.exe";
 
-        [MenuItem("Chameleon/Build/Windows Prototype 0.0.2")]
+        [MenuItem("Chameleon/Build/Windows Prototype 0.0.3")]
         public static void BuildWindows()
         {
             ChameleonProjectBootstrap.ConfigureBuildScenes();
