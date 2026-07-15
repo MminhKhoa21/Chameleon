@@ -43,6 +43,7 @@ namespace Chameleon.Editor
             EnsureLayers();
             ConfigureProjectSettings();
             ConfigureRenderPipeline();
+            RelocateGeneratedRenderAssets();
             Material[] materials = CreateMaterials();
             CreateBootScene();
             CreateSimpleScene("01_MainMenu", "MAIN MENU PLACEHOLDER");
@@ -123,6 +124,31 @@ namespace Chameleon.Editor
 
             GraphicsSettings.defaultRenderPipeline = pipeline;
             QualitySettings.renderPipeline = pipeline;
+        }
+
+        private static void RelocateGeneratedRenderAssets()
+        {
+            MoveAssetIfNeeded(
+                "Assets/DefaultVolumeProfile.asset",
+                "Assets/_Game/Rendering/DefaultVolumeProfile.asset");
+            MoveAssetIfNeeded(
+                "Assets/UniversalRenderPipelineGlobalSettings.asset",
+                "Assets/_Game/Rendering/UniversalRenderPipelineGlobalSettings.asset");
+        }
+
+        private static void MoveAssetIfNeeded(string sourcePath, string destinationPath)
+        {
+            if (AssetDatabase.LoadMainAssetAtPath(sourcePath) == null ||
+                AssetDatabase.LoadMainAssetAtPath(destinationPath) != null)
+            {
+                return;
+            }
+
+            string error = AssetDatabase.MoveAsset(sourcePath, destinationPath);
+            if (!string.IsNullOrEmpty(error))
+            {
+                throw new IOException($"Unable to move {sourcePath}: {error}");
+            }
         }
 
         private static void SetLayer(SerializedProperty layers, int index, string layerName)

@@ -1,7 +1,7 @@
 {
   "name": "Chameleon.PlayModeTests",
   "rootNamespace": "Chameleon.Tests.PlayMode",
-  "references": [],
+  "references": ["Unity.InputSystem", "Unity.InputSystem.TestFramework"],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

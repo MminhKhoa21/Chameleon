@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/_Game/Scenes/00_Boot.unity
+    guid: 3d2ee7fe462558746be45128f854bc01
+  - enabled: 1
+    path: Assets/_Game/Scenes/01_MainMenu.unity
+    guid: f548183606fc2c84693a5da0feae9613
+  - enabled: 1
+    path: Assets/_Game/Scenes/02_PrototypeArena.unity
+    guid: 5ecc0c347624cf1489cef8c332dd039c
+  - enabled: 1
+    path: Assets/_Game/Scenes/03_CamouflageLab.unity
+    guid: efeb90f3ad0772548a0ae2807963b438
+  - enabled: 1
+    path: Assets/_Game/Scenes/04_NetworkLab.unity
+    guid: e1f9336527f45a342b33101c4667dc65
+  m_configObjects: {}
+  m_UseUCBPForAssetBundles: 0
