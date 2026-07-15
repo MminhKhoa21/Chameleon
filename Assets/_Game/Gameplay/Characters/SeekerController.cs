@@ -9,11 +9,13 @@ namespace Chameleon.Gameplay.Characters
         [Header("Movement")]
         [SerializeField, Min(0f)] private float _walkSpeed = 4.5f;
         [SerializeField, Min(0f)] private float _runSpeed = 7.5f;
+        [SerializeField, Min(0f)] private float _rotationSpeed = 14f;
         [SerializeField, Min(0f)] private float _jumpHeight = 1.2f;
         [SerializeField] private float _gravity = -24f;
         [SerializeField, Min(0f)] private float _groundedForce = 2f;
         [SerializeField, Min(0.01f)] private float _groundProbeDistance = 0.15f;
         [SerializeField] private LayerMask _groundMask = ~(1 << 8);
+        [SerializeField] private Transform _cameraTransform;
 
         private CharacterController _characterController;
         private InputAction _moveAction;
@@ -21,10 +23,21 @@ namespace Chameleon.Gameplay.Characters
         private InputAction _runAction;
         private InputAction _jumpAction;
         private float _verticalVelocity;
+        private bool _faceMovement;
 
         public Vector2 LookInput { get; private set; }
         public bool IsGrounded { get; private set; }
         public float HorizontalSpeed { get; private set; }
+
+        public void SetCamera(Transform cameraTransform)
+        {
+            _cameraTransform = cameraTransform;
+        }
+
+        public void SetFaceMovement(bool faceMovement)
+        {
+            _faceMovement = faceMovement;
+        }
 
         private void Awake()
         {
@@ -75,7 +88,15 @@ namespace Chameleon.Gameplay.Characters
                 _verticalVelocity = Mathf.Sqrt(_jumpHeight * -2f * _gravity);
             }
 
-            Vector3 moveDirection = transform.forward * moveInput.y + transform.right * moveInput.x;
+            Transform reference = _cameraTransform != null ? _cameraTransform : transform;
+            Vector3 forward = reference.forward;
+            Vector3 right = reference.right;
+            forward.y = 0f;
+            right.y = 0f;
+            forward.Normalize();
+            right.Normalize();
+
+            Vector3 moveDirection = forward * moveInput.y + right * moveInput.x;
             if (moveDirection.sqrMagnitude > 1f)
             {
                 moveDirection.Normalize();
@@ -83,6 +104,15 @@ namespace Chameleon.Gameplay.Characters
 
             float targetSpeed = _runAction.IsPressed() ? _runSpeed : _walkSpeed;
             HorizontalSpeed = moveDirection.magnitude * targetSpeed;
+            if (_faceMovement && moveDirection.sqrMagnitude > 0.001f)
+            {
+                Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
+                transform.rotation = Quaternion.Slerp(
+                    transform.rotation,
+                    targetRotation,
+                    1f - Mathf.Exp(-_rotationSpeed * Time.deltaTime));
+            }
+
             _verticalVelocity += _gravity * Time.deltaTime;
             CollisionFlags collisions = _characterController.Move(
                 (moveDirection * targetSpeed + Vector3.up * _verticalVelocity) * Time.deltaTime);

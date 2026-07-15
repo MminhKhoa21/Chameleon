@@ -145,7 +145,7 @@ namespace Chameleon.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator LobbyRoleSwitchMovesPlayerAndKeepsMovementLocked()
+        public IEnumerator LobbyRoleAndCameraSwitchesKeepOpponentVisibleAndMovementLocked()
         {
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             InputSystem.Update();
@@ -159,11 +159,30 @@ namespace Chameleon.Tests.PlayMode
             MonoBehaviour seekerController = FindBehaviour(player, "SeekerController");
             MonoBehaviour thirdPersonCamera = FindBehaviour(Camera.main.gameObject, "ThirdPersonOrbitCamera");
             MonoBehaviour firstPersonCamera = FindBehaviour(Camera.main.gameObject, "FirstPersonCamera");
+            GameObject offlineHiderTarget = FindSceneGameObject("OfflineHiderTarget");
             Assert.IsNotNull(roles);
+            Assert.IsNotNull(offlineHiderTarget);
+            Assert.IsFalse(offlineHiderTarget.activeSelf);
             Assert.IsFalse(hiderController.enabled);
             Assert.IsFalse(seekerController.enabled);
             Assert.IsTrue(thirdPersonCamera.enabled);
             Assert.IsFalse(firstPersonCamera.enabled);
+
+            Press(keyboard.vKey);
+            yield return null;
+            Release(keyboard.vKey);
+            Assert.IsFalse(thirdPersonCamera.enabled);
+            Assert.IsTrue(firstPersonCamera.enabled);
+            Assert.IsFalse((bool)hiderController.GetType().GetField(
+                "_faceMovement",
+                BindingFlags.Instance | BindingFlags.NonPublic).GetValue(hiderController));
+
+            Press(keyboard.vKey);
+            yield return null;
+            Release(keyboard.vKey);
+            Assert.IsTrue(thirdPersonCamera.enabled);
+            Assert.IsFalse(firstPersonCamera.enabled);
+            yield return null;
 
             Press(keyboard.rKey);
             yield return null;
@@ -175,6 +194,24 @@ namespace Chameleon.Tests.PlayMode
             Assert.IsFalse(seekerController.enabled);
             Assert.IsFalse(thirdPersonCamera.enabled);
             Assert.IsTrue(firstPersonCamera.enabled);
+            Assert.IsTrue(offlineHiderTarget.activeSelf);
+            Renderer targetRenderer = offlineHiderTarget.GetComponent<Renderer>();
+            Assert.IsTrue(targetRenderer.enabled);
+            Assert.IsTrue(Physics.Linecast(
+                Camera.main.transform.position,
+                targetRenderer.bounds.center,
+                out RaycastHit visibilityHit));
+            Assert.AreEqual(offlineHiderTarget, visibilityHit.collider.gameObject);
+            yield return null;
+
+            Press(keyboard.vKey);
+            yield return null;
+            Release(keyboard.vKey);
+            Assert.IsTrue(thirdPersonCamera.enabled);
+            Assert.IsFalse(firstPersonCamera.enabled);
+            Assert.IsTrue((bool)seekerController.GetType().GetField(
+                "_faceMovement",
+                BindingFlags.Instance | BindingFlags.NonPublic).GetValue(seekerController));
 
             MonoBehaviour reveal = FindSceneBehaviour("RoleRevealOverlay");
             PropertyInfo isVisible = reveal.GetType().GetProperty("IsVisible");
@@ -370,6 +407,21 @@ namespace Chameleon.Tests.PlayMode
                 if (behaviour.GetType().Name == typeName)
                 {
                     return behaviour;
+                }
+            }
+            return null;
+        }
+
+        private static GameObject FindSceneGameObject(string objectName)
+        {
+            foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects())
+            {
+                foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+                {
+                    if (child.name == objectName)
+                    {
+                        return child.gameObject;
+                    }
                 }
             }
             return null;

@@ -1,3 +1,4 @@
+using Chameleon.Gameplay.Roles;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -6,7 +7,7 @@ namespace Chameleon.Gameplay.Characters
     public sealed class FirstPersonCamera : MonoBehaviour
     {
         [SerializeField] private Transform _target;
-        [SerializeField] private SeekerController _inputSource;
+        [SerializeField] private OfflineRoleController _inputSource;
         [SerializeField] private Vector3 _eyeOffset = new Vector3(0f, 1.55f, 0f);
         [SerializeField, Min(0f)] private float _lookSensitivity = 0.12f;
         [SerializeField] private float _minimumPitch = -85f;
@@ -14,7 +15,7 @@ namespace Chameleon.Gameplay.Characters
 
         private float _pitch;
 
-        public void Configure(Transform target, SeekerController inputSource)
+        public void Configure(Transform target, OfflineRoleController inputSource)
         {
             _target = target;
             _inputSource = inputSource;

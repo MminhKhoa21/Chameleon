@@ -41,7 +41,7 @@ namespace Chameleon.UI
                 ? _hider.IsGrounded
                 : _seeker != null && _seeker.IsGrounded;
             string role = _roles != null ? _roles.CurrentRole.ToString() : "Hider";
-            _label = $"Project Chameleon 0.0.3 | {role}\nFPS {fps:0} | Speed {speed:0.0} | Grounded {grounded}";
+            _label = $"Project Chameleon 0.0.4 | {role}\nFPS {fps:0} | Speed {speed:0.0} | Grounded {grounded}";
             _elapsed = 0f;
             _frames = 0;
         }

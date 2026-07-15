@@ -43,10 +43,10 @@ namespace Chameleon.UI
             string timer = $"{seconds / 60:00}:{seconds % 60:00}";
             string result = _match.Winner.HasValue ? $" | Winner {_match.Winner.Value}" : string.Empty;
             string prompt = _match.Phase == MatchPhase.Lobby
-                ? "R Select Role | Enter Start"
+                ? "R Role | V Camera | Enter Start"
                 : _match.Phase == MatchPhase.Rematch
-                    ? "R Select Role | Enter Rematch"
-                    : "Round in progress";
+                    ? "R Role | V Camera | Enter Rematch"
+                    : "V Camera | Round in progress";
             _label = $"Round {_match.RoundNumber} | {_match.Phase} | {timer}{result}\nRole {_match.CurrentRole}\n{prompt}";
         }
     }

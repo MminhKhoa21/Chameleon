@@ -23,6 +23,7 @@ namespace Chameleon.Gameplay.Characters
         private InputAction _runAction;
         private InputAction _jumpAction;
         private float _verticalVelocity;
+        private bool _faceMovement = true;
 
         public Vector2 LookInput { get; private set; }
         public bool IsGrounded { get; private set; }
@@ -31,6 +32,11 @@ namespace Chameleon.Gameplay.Characters
         public void SetCamera(Transform cameraTransform)
         {
             _cameraTransform = cameraTransform;
+        }
+
+        public void SetFaceMovement(bool faceMovement)
+        {
+            _faceMovement = faceMovement;
         }
 
         private void Awake()
@@ -98,7 +104,7 @@ namespace Chameleon.Gameplay.Characters
 
             float targetSpeed = _runAction.IsPressed() ? _runSpeed : _walkSpeed;
             HorizontalSpeed = moveDirection.magnitude * targetSpeed;
-            if (moveDirection.sqrMagnitude > 0.001f)
+            if (_faceMovement && moveDirection.sqrMagnitude > 0.001f)
             {
                 Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
                 transform.rotation = Quaternion.Slerp(

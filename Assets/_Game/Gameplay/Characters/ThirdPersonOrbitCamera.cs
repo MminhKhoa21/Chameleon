@@ -1,3 +1,4 @@
+using Chameleon.Gameplay.Roles;
 using UnityEngine;
 
 namespace Chameleon.Gameplay.Characters
@@ -5,7 +6,7 @@ namespace Chameleon.Gameplay.Characters
     public sealed class ThirdPersonOrbitCamera : MonoBehaviour
     {
         [SerializeField] private Transform _target;
-        [SerializeField] private HiderController _inputSource;
+        [SerializeField] private OfflineRoleController _inputSource;
         [SerializeField] private Vector3 _pivotOffset = new Vector3(0f, 1.45f, 0f);
         [SerializeField, Min(0.1f)] private float _distance = 5f;
         [SerializeField, Min(0f)] private float _lookSensitivity = 0.12f;
@@ -18,7 +19,7 @@ namespace Chameleon.Gameplay.Characters
         private float _yaw;
         private float _pitch = 15f;
 
-        public void Configure(Transform target, HiderController inputSource)
+        public void Configure(Transform target, OfflineRoleController inputSource)
         {
             _target = target;
             _inputSource = inputSource;
@@ -31,6 +32,11 @@ namespace Chameleon.Gameplay.Characters
 
         private void OnEnable()
         {
+            if (_target != null)
+            {
+                _yaw = _target.eulerAngles.y;
+            }
+
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }

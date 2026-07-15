@@ -96,7 +96,7 @@ namespace Chameleon.Editor
             EditorSettings.externalVersionControl = "Visible Meta Files";
             PlayerSettings.companyName = "Chameleon Team";
             PlayerSettings.productName = "Project Chameleon";
-            PlayerSettings.bundleVersion = "0.0.3";
+            PlayerSettings.bundleVersion = "0.0.4";
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Standalone, "com.chameleon.prototype");
         }
 
@@ -273,12 +273,18 @@ namespace Chameleon.Editor
             camera.nearClipPlane = 0.05f;
             cameraObject.AddComponent<AudioListener>();
             ThirdPersonOrbitCamera orbit = cameraObject.AddComponent<ThirdPersonOrbitCamera>();
-            orbit.Configure(hider.transform, controller);
             orbit.SetCollisionMask(~(1 << 8));
             FirstPersonCamera firstPerson = cameraObject.AddComponent<FirstPersonCamera>();
-            firstPerson.Configure(hider.transform, seekerController);
             firstPerson.enabled = false;
             controller.SetCamera(cameraObject.transform);
+            seekerController.SetCamera(cameraObject.transform);
+
+            GameObject offlineHiderTarget = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            offlineHiderTarget.name = "OfflineHiderTarget";
+            offlineHiderTarget.layer = 8;
+            offlineHiderTarget.transform.SetPositionAndRotation(hiderSpawn.position, hiderSpawn.rotation);
+            offlineHiderTarget.GetComponent<Renderer>().sharedMaterial = materials[2];
+            offlineHiderTarget.SetActive(false);
 
             RoleRevealOverlay roleReveal = new GameObject("RoleRevealOverlay").AddComponent<RoleRevealOverlay>();
             OfflineRoleController roles = hider.AddComponent<OfflineRoleController>();
@@ -289,7 +295,10 @@ namespace Chameleon.Editor
                 seekerController,
                 orbit,
                 firstPerson,
-                roleReveal);
+                roleReveal,
+                offlineHiderTarget);
+            orbit.Configure(hider.transform, roles);
+            firstPerson.Configure(hider.transform, roles);
 
             PrototypeDebugOverlay overlay = new GameObject("PrototypeDebugOverlay").AddComponent<PrototypeDebugOverlay>();
             overlay.Configure(controller, seekerController, roles);

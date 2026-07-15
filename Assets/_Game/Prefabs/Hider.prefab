@@ -151,6 +151,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _walkSpeed: 4.5
   _runSpeed: 7.5
+  _rotationSpeed: 14
   _jumpHeight: 1.2
   _gravity: -24
   _groundedForce: 2
@@ -158,3 +159,4 @@ MonoBehaviour:
   _groundMask:
     serializedVersion: 2
     m_Bits: 4294967039
+  _cameraTransform: {fileID: 0}
