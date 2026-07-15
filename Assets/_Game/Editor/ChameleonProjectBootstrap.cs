@@ -1,6 +1,7 @@
 using System.IO;
 using Chameleon.Core;
 using Chameleon.Gameplay.Characters;
+using Chameleon.Gameplay.Roles;
 using Chameleon.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -54,6 +55,21 @@ namespace Chameleon.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("Project Chameleon Sprint 1 bootstrap completed.");
+        }
+
+        [MenuItem("Chameleon/Build Week 4 Role Prototype")]
+        public static void EnsureWeekFourAssets()
+        {
+            EnsureFolders();
+            EnsureLayers();
+            ConfigureProjectSettings();
+            ConfigureRenderPipeline();
+            RelocateGeneratedRenderAssets();
+            CreateArenaScene(CreateMaterials());
+            ConfigureBuildScenes();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("Project Chameleon Week 4 role prototype completed.");
         }
 
         private static void BootstrapIfNeeded()
@@ -237,9 +253,19 @@ namespace Chameleon.Editor
             characterController.stepOffset = 0.35f;
             characterController.slopeLimit = 50f;
             HiderController controller = hider.AddComponent<HiderController>();
+            SeekerController seekerController = hider.AddComponent<SeekerController>();
+            seekerController.enabled = false;
             hider.GetComponent<Renderer>().sharedMaterial = materials[2];
 
-            GameObject cameraObject = new GameObject("ThirdPersonCamera");
+            PrefabUtility.SaveAsPrefabAssetAndConnect(
+                hider,
+                $"{PrefabFolder}/Hider.prefab",
+                InteractionMode.AutomatedAction);
+
+            Transform hiderSpawn = CreateSpawn("HiderSpawn", new Vector3(0f, 1.1f, -8f), 0f);
+            Transform seekerSpawn = CreateSpawn("SeekerSpawn", new Vector3(0f, 1.1f, 8f), 180f);
+
+            GameObject cameraObject = new GameObject("PlayerCamera");
             Camera camera = cameraObject.AddComponent<Camera>();
             camera.tag = "MainCamera";
             camera.nearClipPlane = 0.05f;
@@ -247,13 +273,33 @@ namespace Chameleon.Editor
             ThirdPersonOrbitCamera orbit = cameraObject.AddComponent<ThirdPersonOrbitCamera>();
             orbit.Configure(hider.transform, controller);
             orbit.SetCollisionMask(~(1 << 8));
+            FirstPersonCamera firstPerson = cameraObject.AddComponent<FirstPersonCamera>();
+            firstPerson.Configure(hider.transform, seekerController);
+            firstPerson.enabled = false;
             controller.SetCamera(cameraObject.transform);
 
-            PrototypeDebugOverlay overlay = new GameObject("PrototypeDebugOverlay").AddComponent<PrototypeDebugOverlay>();
-            overlay.Configure(controller);
+            RoleRevealOverlay roleReveal = new GameObject("RoleRevealOverlay").AddComponent<RoleRevealOverlay>();
+            OfflineRoleController roles = hider.AddComponent<OfflineRoleController>();
+            roles.Configure(
+                hiderSpawn,
+                seekerSpawn,
+                controller,
+                seekerController,
+                orbit,
+                firstPerson,
+                roleReveal);
 
-            PrefabUtility.SaveAsPrefabAssetAndConnect(hider, $"{PrefabFolder}/Hider.prefab", InteractionMode.AutomatedAction);
+            PrototypeDebugOverlay overlay = new GameObject("PrototypeDebugOverlay").AddComponent<PrototypeDebugOverlay>();
+            overlay.Configure(controller, seekerController, roles);
+
             EditorSceneManager.SaveScene(scene, $"{SceneFolder}/02_PrototypeArena.unity");
+        }
+
+        private static Transform CreateSpawn(string name, Vector3 position, float yaw)
+        {
+            GameObject spawn = new GameObject(name);
+            spawn.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            return spawn.transform;
         }
 
         private static void CreateLight()
@@ -282,7 +328,7 @@ namespace Chameleon.Editor
             return block;
         }
 
-        private static void ConfigureBuildScenes()
+        public static void ConfigureBuildScenes()
         {
             EditorBuildSettingsScene[] scenes = new EditorBuildSettingsScene[SceneNames.Length];
             for (int i = 0; i < SceneNames.Length; i++)

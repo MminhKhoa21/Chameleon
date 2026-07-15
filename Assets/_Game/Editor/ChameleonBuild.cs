@@ -14,7 +14,7 @@ namespace Chameleon.Editor
         [MenuItem("Chameleon/Build/Windows Prototype 0.0.1")]
         public static void BuildWindows()
         {
-            ChameleonProjectBootstrap.EnsureProjectAssets();
+            ChameleonProjectBootstrap.ConfigureBuildScenes();
             Directory.CreateDirectory(Path.GetDirectoryName(OutputPath) ?? "Builds/Windows");
             BuildPlayerOptions options = new BuildPlayerOptions
             {

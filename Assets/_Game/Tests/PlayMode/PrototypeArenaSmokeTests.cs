@@ -105,6 +105,43 @@ namespace Chameleon.Tests.PlayMode
             }
         }
 
+        [UnityTest]
+        public IEnumerator RoleSwitchMovesPlayerAndEnablesOnlyMatchingControls()
+        {
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            InputSystem.Update();
+            SceneManager.LoadScene("02_PrototypeArena");
+            yield return null;
+            yield return null;
+
+            GameObject player = GameObject.Find("Hider");
+            MonoBehaviour roles = FindBehaviour(player, "OfflineRoleController");
+            MonoBehaviour hiderController = FindBehaviour(player, "HiderController");
+            MonoBehaviour seekerController = FindBehaviour(player, "SeekerController");
+            MonoBehaviour thirdPersonCamera = FindBehaviour(Camera.main.gameObject, "ThirdPersonOrbitCamera");
+            MonoBehaviour firstPersonCamera = FindBehaviour(Camera.main.gameObject, "FirstPersonCamera");
+            Assert.IsNotNull(roles);
+            Assert.IsTrue(hiderController.enabled);
+            Assert.IsFalse(seekerController.enabled);
+            Assert.IsTrue(thirdPersonCamera.enabled);
+            Assert.IsFalse(firstPersonCamera.enabled);
+
+            Press(keyboard.rKey);
+            yield return null;
+            Release(keyboard.rKey);
+
+            Transform seekerSpawn = GameObject.Find("SeekerSpawn").transform;
+            Assert.Less(PlanarDistance(player.transform.position, seekerSpawn.position), 0.05f);
+            Assert.IsFalse(hiderController.enabled);
+            Assert.IsTrue(seekerController.enabled);
+            Assert.IsFalse(thirdPersonCamera.enabled);
+            Assert.IsTrue(firstPersonCamera.enabled);
+
+            MonoBehaviour reveal = FindSceneBehaviour("RoleRevealOverlay");
+            PropertyInfo isVisible = reveal.GetType().GetProperty("IsVisible");
+            Assert.IsTrue((bool)isVisible.GetValue(reveal));
+        }
+
         private static IEnumerator HoldKeys(Keyboard keyboard, int frameCount, params Key[] keys)
         {
             for (int frame = 0; frame < frameCount; frame++)
@@ -124,10 +161,27 @@ namespace Chameleon.Tests.PlayMode
 
         private static MonoBehaviour FindController(GameObject hider)
         {
-            MonoBehaviour[] behaviours = hider.GetComponents<MonoBehaviour>();
+            return FindBehaviour(hider, "HiderController");
+        }
+
+        private static MonoBehaviour FindBehaviour(GameObject gameObject, string typeName)
+        {
+            MonoBehaviour[] behaviours = gameObject.GetComponents<MonoBehaviour>();
             foreach (MonoBehaviour behaviour in behaviours)
             {
-                if (behaviour.GetType().Name == "HiderController")
+                if (behaviour.GetType().Name == typeName)
+                {
+                    return behaviour;
+                }
+            }
+            return null;
+        }
+
+        private static MonoBehaviour FindSceneBehaviour(string typeName)
+        {
+            foreach (MonoBehaviour behaviour in Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+            {
+                if (behaviour.GetType().Name == typeName)
                 {
                     return behaviour;
                 }
