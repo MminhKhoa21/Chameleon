@@ -1,0 +1,39 @@
+{
+  "source_repository": "gamedev-skills/awesome-gamedev-agent-skills",
+  "source_url": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills",
+  "reviewed_commit": "570ddbecda2a48c3d456f2b649f571e16ae3cc07",
+  "license": "Apache-2.0",
+  "target_agent": "codex",
+  "install_scope": "project-local",
+  "target_directory": ".agents/skills",
+  "skills": [
+    "unity-csharp-scripting",
+    "unity-input-system",
+    "unity-physics",
+    "unity-animation",
+    "unity-scriptableobjects",
+    "unity-build-pipeline",
+    "shader-programming",
+    "physics-tuning",
+    "level-design",
+    "camera-systems",
+    "game-ui-ux",
+    "game-feel",
+    "performance-optimization",
+    "fps-shooter",
+    "prototype-fast"
+  ],
+  "custom_project_skills": [
+    "unity-project-bootstrap",
+    "unity-gameplay-feature",
+    "unity-camouflage-system",
+    "photon-fusion-authority",
+    "unity-test-and-build",
+    "unity-performance-audit"
+  ],
+  "notes": [
+    "External skills are installed on demand with npx skills.",
+    "Project AGENTS.md and CODEX.md override external guidance.",
+    "Review updates before running npx skills update."
+  ]
+}

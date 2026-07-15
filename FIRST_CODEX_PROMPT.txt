@@ -1,0 +1,22 @@
+Đọc START_HERE.md, AGENTS.md, CODEX.md và PROJECT_PLAN.md.
+
+Kiểm tra repository hiện tại trước khi sửa. Dùng skill unity-project-bootstrap và các skill hỗ trợ phù hợp.
+
+Mục tiêu hiện tại: thực hiện Sprint 1 cho Project Chameleon:
+- khởi tạo Unity 6 LTS URP project an toàn;
+- thiết lập folder, Git, Git LFS và serialization;
+- tạo Prototype Arena;
+- tạo Hider controller third-person;
+- tạo build Chameleon_Prototype_0.0.1.
+
+Không cài Photon Fusion, không làm multiplayer, không làm free UV painting, không thêm shop/account/mobile.
+
+Trước khi code:
+1. ghi các giả định;
+2. tạo kế hoạch ngắn có tiêu chí kiểm chứng;
+3. chỉ sửa đúng file cần thiết.
+
+Sau khi làm:
+- chạy compile/test/build có thể chạy;
+- kiểm tra log;
+- báo file đã đổi, bằng chứng xác minh và giới hạn còn lại.

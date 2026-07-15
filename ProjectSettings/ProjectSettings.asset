@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 27
+  companyName: Chameleon Team
+  productName: Project Chameleon
+  bundleVersion: 0.0.1
+  defaultScreenWidth: 1920
+  defaultScreenHeight: 1080
+  runInBackground: 1
+  captureSingleScreen: 0
+  usePlayerLog: 1
+  resizableWindow: 1
+  visibleInBackground: 1
+  allowFullscreenSwitch: 1
+  fullScreenMode: 3
+  colorSpace: 1
+  useHDRDisplay: 0
+  activeInputHandler: 1
+  applicationIdentifier:
+    Standalone: com.chameleon.prototype
+  scriptingBackend:
+    Standalone: 0
+  managedStrippingLevel:
+    Standalone: 1
