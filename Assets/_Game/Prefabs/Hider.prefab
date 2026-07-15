@@ -132,6 +132,10 @@ MonoBehaviour:
   _jumpHeight: 1.4
   _gravity: -24
   _groundedForce: 2
+  _groundProbeDistance: 0.15
+  _groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967039
   _cameraTransform: {fileID: 0}
 --- !u!114 &1532070659443210726
 MonoBehaviour:
@@ -150,3 +154,7 @@ MonoBehaviour:
   _jumpHeight: 1.2
   _gravity: -24
   _groundedForce: 2
+  _groundProbeDistance: 0.15
+  _groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967039

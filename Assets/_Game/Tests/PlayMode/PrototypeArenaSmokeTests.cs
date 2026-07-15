@@ -35,6 +35,7 @@ namespace Chameleon.Tests.PlayMode
                 InputSystem.Update();
                 SceneManager.LoadScene("02_PrototypeArena");
                 yield return null;
+                AdvanceMatchToHiding();
                 GameObject hider = GameObject.Find("Hider");
                 MonoBehaviour controller = FindController(hider);
                 Assert.IsNotNull(controller);
@@ -106,7 +107,44 @@ namespace Chameleon.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator RoleSwitchMovesPlayerAndEnablesOnlyMatchingControls()
+        public IEnumerator HiderMovementFollowsOrbitCameraHeading()
+        {
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                InputSystem.Update();
+                SceneManager.LoadScene("02_PrototypeArena");
+                yield return null;
+                AdvanceMatchToHiding();
+
+                GameObject hider = GameObject.Find("Hider");
+                MonoBehaviour orbit = FindBehaviour(Camera.main.gameObject, "ThirdPersonOrbitCamera");
+                FieldInfo yawField = orbit.GetType().GetField(
+                    "_yaw",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.IsNotNull(yawField);
+                yawField.SetValue(orbit, 90f);
+                yield return null;
+                Assert.Greater(Camera.main.transform.forward.x, 0.8f);
+
+                Vector3 start = hider.transform.position;
+                yield return HoldKeys(keyboard, 12, Key.W);
+                Vector3 movement = hider.transform.position - start;
+                movement.y = 0f;
+                Assert.Greater(movement.x, 0.05f);
+                Assert.Greater(
+                    Mathf.Abs(movement.x),
+                    Mathf.Abs(movement.z) * 2f,
+                    $"Expected camera-relative +X movement, received {movement}.");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator LobbyRoleSwitchMovesPlayerAndKeepsMovementLocked()
         {
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             InputSystem.Update();
@@ -121,7 +159,7 @@ namespace Chameleon.Tests.PlayMode
             MonoBehaviour thirdPersonCamera = FindBehaviour(Camera.main.gameObject, "ThirdPersonOrbitCamera");
             MonoBehaviour firstPersonCamera = FindBehaviour(Camera.main.gameObject, "FirstPersonCamera");
             Assert.IsNotNull(roles);
-            Assert.IsTrue(hiderController.enabled);
+            Assert.IsFalse(hiderController.enabled);
             Assert.IsFalse(seekerController.enabled);
             Assert.IsTrue(thirdPersonCamera.enabled);
             Assert.IsFalse(firstPersonCamera.enabled);
@@ -133,13 +171,78 @@ namespace Chameleon.Tests.PlayMode
             Transform seekerSpawn = GameObject.Find("SeekerSpawn").transform;
             Assert.Less(PlanarDistance(player.transform.position, seekerSpawn.position), 0.05f);
             Assert.IsFalse(hiderController.enabled);
-            Assert.IsTrue(seekerController.enabled);
+            Assert.IsFalse(seekerController.enabled);
             Assert.IsFalse(thirdPersonCamera.enabled);
             Assert.IsTrue(firstPersonCamera.enabled);
 
             MonoBehaviour reveal = FindSceneBehaviour("RoleRevealOverlay");
             PropertyInfo isVisible = reveal.GetType().GetProperty("IsVisible");
             Assert.IsTrue((bool)isVisible.GetValue(reveal));
+        }
+
+        [Test]
+        public void MatchStateMachineCompletesTenRoundsWithoutStateLeak()
+        {
+            System.Type stateMachineType = System.Type.GetType(
+                "Chameleon.Gameplay.Match.OfflineMatchStateMachine, Assembly-CSharp");
+            Assert.IsNotNull(stateMachineType);
+            object stateMachine = System.Activator.CreateInstance(
+                stateMachineType,
+                new object[] { 0.01f, 0.01f, 0.01f, 0.01f });
+            MethodInfo startRound = stateMachineType.GetMethod("StartRound");
+            MethodInfo tick = stateMachineType.GetMethod("Tick");
+            PropertyInfo phase = stateMachineType.GetProperty("Phase");
+            PropertyInfo winner = stateMachineType.GetProperty("Winner");
+            PropertyInfo roundNumber = stateMachineType.GetProperty("RoundNumber");
+
+            for (int round = 1; round <= 10; round++)
+            {
+                Assert.IsTrue((bool)startRound.Invoke(stateMachine, null));
+                tick.Invoke(stateMachine, new object[] { 1f });
+                Assert.AreEqual("Rematch", phase.GetValue(stateMachine).ToString());
+                Assert.AreEqual("Hider", winner.GetValue(stateMachine).ToString());
+                Assert.AreEqual(round, (int)roundNumber.GetValue(stateMachine));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator MatchPhasesApplyMovementRulesAndWinner()
+        {
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            InputSystem.Update();
+            SceneManager.LoadScene("02_PrototypeArena");
+            yield return null;
+            yield return null;
+
+            GameObject player = GameObject.Find("Hider");
+            MonoBehaviour hiderController = FindBehaviour(player, "HiderController");
+            MonoBehaviour match = FindSceneBehaviour("OfflineMatchController");
+            Assert.IsFalse(hiderController.enabled, "Movement must be locked in Lobby.");
+
+            Press(keyboard.enterKey);
+            yield return null;
+            Release(keyboard.enterKey);
+            PropertyInfo phase = match.GetType().GetProperty("Phase");
+            Assert.AreEqual("RoleReveal", phase.GetValue(match).ToString());
+            Assert.IsFalse(hiderController.enabled, "Movement must be locked during RoleReveal.");
+
+            FieldInfo stateMachineField = match.GetType().GetField(
+                "_stateMachine",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            object stateMachine = stateMachineField.GetValue(match);
+            stateMachine.GetType().GetMethod("Tick").Invoke(stateMachine, new object[] { 2.1f });
+            Assert.AreEqual("Hiding", phase.GetValue(match).ToString());
+            Assert.IsTrue(hiderController.enabled, "Hider must move during Hiding.");
+
+            MethodInfo completeRound = match.GetType().GetMethod("CompleteRound");
+            System.Type roleType = completeRound.GetParameters()[0].ParameterType;
+            completeRound.Invoke(match, new[] { System.Enum.Parse(roleType, "Seeker") });
+            Assert.AreEqual("PostMatch", phase.GetValue(match).ToString());
+            Assert.IsFalse(hiderController.enabled, "Movement must be locked after the match.");
+
+            stateMachine.GetType().GetMethod("Tick").Invoke(stateMachine, new object[] { 3.1f });
+            Assert.AreEqual("Rematch", phase.GetValue(match).ToString());
+            Assert.IsFalse(hiderController.enabled, "Movement stays locked while awaiting rematch.");
         }
 
         private static IEnumerator HoldKeys(Keyboard keyboard, int frameCount, params Key[] keys)
@@ -187,6 +290,18 @@ namespace Chameleon.Tests.PlayMode
                 }
             }
             return null;
+        }
+
+        private static void AdvanceMatchToHiding()
+        {
+            MonoBehaviour match = FindSceneBehaviour("OfflineMatchController");
+            Assert.IsNotNull(match);
+            Assert.IsTrue((bool)match.GetType().GetMethod("StartRound").Invoke(match, null));
+            FieldInfo stateMachineField = match.GetType().GetField(
+                "_stateMachine",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            object stateMachine = stateMachineField.GetValue(match);
+            stateMachine.GetType().GetMethod("Tick").Invoke(stateMachine, new object[] { 2.1f });
         }
 
     }

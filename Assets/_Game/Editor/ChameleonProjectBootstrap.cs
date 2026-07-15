@@ -1,6 +1,7 @@
 using System.IO;
 using Chameleon.Core;
 using Chameleon.Gameplay.Characters;
+using Chameleon.Gameplay.Match;
 using Chameleon.Gameplay.Roles;
 using Chameleon.UI;
 using UnityEditor;
@@ -57,8 +58,8 @@ namespace Chameleon.Editor
             Debug.Log("Project Chameleon Sprint 1 bootstrap completed.");
         }
 
-        [MenuItem("Chameleon/Build Week 4 Role Prototype")]
-        public static void EnsureWeekFourAssets()
+        [MenuItem("Chameleon/Build Week 5 Match Prototype")]
+        public static void EnsureWeekFiveAssets()
         {
             EnsureFolders();
             EnsureLayers();
@@ -69,7 +70,7 @@ namespace Chameleon.Editor
             ConfigureBuildScenes();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("Project Chameleon Week 4 role prototype completed.");
+            Debug.Log("Project Chameleon Week 5 match prototype completed.");
         }
 
         private static void BootstrapIfNeeded()
@@ -94,7 +95,7 @@ namespace Chameleon.Editor
             EditorSettings.externalVersionControl = "Visible Meta Files";
             PlayerSettings.companyName = "Chameleon Team";
             PlayerSettings.productName = "Project Chameleon";
-            PlayerSettings.bundleVersion = "0.0.1";
+            PlayerSettings.bundleVersion = "0.0.2";
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Standalone, "com.chameleon.prototype");
         }
 
@@ -291,6 +292,11 @@ namespace Chameleon.Editor
 
             PrototypeDebugOverlay overlay = new GameObject("PrototypeDebugOverlay").AddComponent<PrototypeDebugOverlay>();
             overlay.Configure(controller, seekerController, roles);
+
+            MatchHudOverlay matchHud = new GameObject("MatchHudOverlay").AddComponent<MatchHudOverlay>();
+            OfflineMatchController match = new GameObject("OfflineMatch").AddComponent<OfflineMatchController>();
+            match.Configure(roles, matchHud);
+            matchHud.Configure(match);
 
             EditorSceneManager.SaveScene(scene, $"{SceneFolder}/02_PrototypeArena.unity");
         }

@@ -41,14 +41,14 @@ namespace Chameleon.UI
                 ? _hider.IsGrounded
                 : _seeker != null && _seeker.IsGrounded;
             string role = _roles != null ? _roles.CurrentRole.ToString() : "Hider";
-            _label = $"Project Chameleon 0.0.1 | {role}\nFPS {fps:0} | Speed {speed:0.0} | Grounded {grounded}\nWASD Move | Shift Run | Space Jump | Mouse Look | R Switch Role";
+            _label = $"Project Chameleon 0.0.2 | {role}\nFPS {fps:0} | Speed {speed:0.0} | Grounded {grounded}";
             _elapsed = 0f;
             _frames = 0;
         }
 
         private void OnGUI()
         {
-            GUI.Box(new Rect(12f, 12f, 430f, 70f), _label);
+            GUI.Box(new Rect(12f, 12f, 430f, 52f), _label);
         }
     }
 }

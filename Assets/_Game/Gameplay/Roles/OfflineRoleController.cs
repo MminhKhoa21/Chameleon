@@ -19,8 +19,40 @@ namespace Chameleon.Gameplay.Roles
 
         private CharacterController _characterController;
         private InputAction _switchRoleAction;
+        private bool _initialized;
+        private bool _movementAllowed = true;
+        private bool _roleSwitchAllowed = true;
 
         public PlayerRole CurrentRole { get; private set; }
+
+        public void Initialize()
+        {
+            if (_initialized)
+            {
+                return;
+            }
+
+            _initialized = true;
+            ApplyRole(_initialRole);
+        }
+
+        public void RespawnCurrentRole()
+        {
+            ApplyRole(CurrentRole);
+        }
+
+        public void SetMovementAllowed(bool allowed)
+        {
+            _movementAllowed = allowed;
+            bool isHider = CurrentRole == PlayerRole.Hider;
+            _hiderController.enabled = allowed && isHider;
+            _seekerController.enabled = allowed && !isHider;
+        }
+
+        public void SetRoleSwitchAllowed(bool allowed)
+        {
+            _roleSwitchAllowed = allowed;
+        }
 
         public void Configure(
             Transform hiderSpawn,
@@ -43,6 +75,7 @@ namespace Chameleon.Gameplay.Roles
         public void ApplyRole(PlayerRole role)
         {
             CurrentRole = role;
+            _hiderController.SetCamera(_thirdPersonCamera.transform);
             _hiderController.enabled = false;
             _seekerController.enabled = false;
             _thirdPersonCamera.enabled = false;
@@ -57,8 +90,8 @@ namespace Chameleon.Gameplay.Roles
             }
 
             bool isHider = role == PlayerRole.Hider;
-            _hiderController.enabled = isHider;
-            _seekerController.enabled = !isHider;
+            _hiderController.enabled = _movementAllowed && isHider;
+            _seekerController.enabled = _movementAllowed && !isHider;
             _thirdPersonCamera.enabled = isHider;
             _firstPersonCamera.enabled = !isHider;
             _roleReveal.Show(role);
@@ -72,7 +105,7 @@ namespace Chameleon.Gameplay.Roles
 
         private void Start()
         {
-            ApplyRole(_initialRole);
+            Initialize();
         }
 
         private void OnEnable()
@@ -92,7 +125,7 @@ namespace Chameleon.Gameplay.Roles
 
         private void Update()
         {
-            if (_switchRoleAction.WasPressedThisFrame())
+            if (_roleSwitchAllowed && _switchRoleAction.WasPressedThisFrame())
             {
                 ApplyRole(CurrentRole == PlayerRole.Hider ? PlayerRole.Seeker : PlayerRole.Hider);
             }

@@ -13,6 +13,8 @@ namespace Chameleon.Gameplay.Characters
         [SerializeField, Min(0f)] private float _jumpHeight = 1.4f;
         [SerializeField] private float _gravity = -24f;
         [SerializeField, Min(0f)] private float _groundedForce = 2f;
+        [SerializeField, Min(0.01f)] private float _groundProbeDistance = 0.15f;
+        [SerializeField] private LayerMask _groundMask = ~(1 << 8);
         [SerializeField] private Transform _cameraTransform;
 
         private CharacterController _characterController;
@@ -51,6 +53,9 @@ namespace Chameleon.Gameplay.Characters
             _lookAction.Disable();
             _runAction.Disable();
             _jumpAction.Disable();
+            LookInput = Vector2.zero;
+            HorizontalSpeed = 0f;
+            _verticalVelocity = 0f;
         }
 
         private void OnDestroy()
@@ -65,7 +70,7 @@ namespace Chameleon.Gameplay.Characters
         {
             Vector2 moveInput = _moveAction.ReadValue<Vector2>();
             LookInput = _lookAction.ReadValue<Vector2>();
-            IsGrounded = _characterController.isGrounded;
+            IsGrounded = CheckGrounded();
 
             if (IsGrounded && _verticalVelocity < 0f)
             {
@@ -104,7 +109,23 @@ namespace Chameleon.Gameplay.Characters
 
             _verticalVelocity += _gravity * Time.deltaTime;
             Vector3 velocity = moveDirection * targetSpeed + Vector3.up * _verticalVelocity;
-            _characterController.Move(velocity * Time.deltaTime);
+            CollisionFlags collisions = _characterController.Move(velocity * Time.deltaTime);
+            IsGrounded = (collisions & CollisionFlags.Below) != 0 || CheckGrounded();
+        }
+
+        private bool CheckGrounded()
+        {
+            Vector3 center = transform.TransformPoint(_characterController.center);
+            float probeRadius = _characterController.radius * 0.8f;
+            float probeDistance = _characterController.height * 0.5f - probeRadius + _groundProbeDistance;
+            return Physics.SphereCast(
+                center,
+                probeRadius,
+                Vector3.down,
+                out _,
+                probeDistance,
+                _groundMask,
+                QueryTriggerInteraction.Ignore);
         }
 
         private void CreateInputActions()
